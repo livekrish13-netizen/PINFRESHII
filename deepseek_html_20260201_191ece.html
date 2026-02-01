@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PINFRESHI | Pinterest-Style Media Browser</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
+    <style>
+        :root {
+            --primary-color: #e60023;
+            --primary-hover: #ad081b;
+            --bg-color: #ffffff;
+            --card-bg: #ffffff;
+            --text-primary: #111111;
+            --text-secondary: #767676;
+            --border-color: #e1e1e1;
+            --shadow: 0 1px 5px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.15);
+            --navbar-height: 60px;
+            --safe-area: env(safe-area-inset-bottom, 0);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            line-height: 1.5;
+            padding-bottom: calc(var(--navbar-height) + 20px);
+        }
+
+        /* Header Styles */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background-color: var(--bg-color);
+            box-shadow: var(--shadow);
+            padding: 15px 20px;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        .search-container {
+            flex-grow: 1;
+            max-width: 600px;
+            margin: 0 20px;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 12px 20px;
+            border-radius: 24px;
+            border: 2px solid var(--border-color);
+            font-size: 16px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .search-box:focus {
+            border-color: var(--primary-color);
+        }
+
+        .mobile-search-toggle {
+            display: none;
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: var(--text-primary);
+            cursor: pointer;
+        }
+
+        /* Main Content */
+        .main-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .page-title {
+            margin-bottom: 20px;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 60px;
+            margin-bottom: 20px;
+            color: var(--border-color);
+        }
+
+        .empty-state h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+
+        /* Masonry Grid - Mobile First (2 columns) */
+        .masonry-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-auto-rows: 10px;
+            gap: 16px;
+        }
+
+        /* Tablet (3 columns) */
+        @media (min-width: 768px) {
+            .masonry-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* Desktop (4 columns) */
+        @media (min-width: 1024px) {
+            .masonry-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        /* Masonry Card Sizes */
+        .card-small {
+            grid-row-end: span 30;
+        }
+
+        .card-medium {
+            grid-row-end: span 40;
+        }
+
+        .card-large {
+            grid-row-end: span 50;
+        }
+
+        /* Media Card */
+        .media-card {
+            background-color: var(--card-bg);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+        }
+
+        .media-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .media-card-image-container {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .media-card-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .media-card-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            background-color: rgba(0, 0, 0, 0.7);
+            color: white;
+            backdrop-filter: blur(4px);
+        }
+
+        .photo-badge {
+            background-color: rgba(0, 100, 255, 0.8);
+        }
+
+        .video-badge {
+            background-color: rgba(230, 0, 35, 0.8);
+        }
+
+        .play-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background-color: rgba(230, 0, 35, 0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .media-card:hover .play-icon {
+            opacity: 1;
+        }
+
+        .play-icon i {
+            color: white;
+            font-size: 24px;
+            margin-left: 4px;
+        }
+
+        .media-card-info {
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .photographer-name {
+            font-size: 14px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 70%;
+        }
+
+        .media-card-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background-color: rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-primary);
+        }
+
+        .action-btn:hover {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .action-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .action-btn.active i {
+            color: white;
+        }
+
+        .action-btn i {
+            font-size: 16px;
+        }
+
+        /* Video Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.9);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            width: 100%;
+            max-width: 900px;
+            background-color: var(--bg-color);
+            border-radius: 16px;
+            overflow: hidden;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        .close-modal {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background-color: rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: var(--text-primary);
+        }
+
+        .close-modal:hover {
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-media-container {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            min-height: 300px;
+            max-height: 60vh;
+        }
+
+        .modal-media {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 8px;
+            object-fit: contain;
+        }
+
+        .modal-video {
+            width: 100%;
+            height: auto;
+            max-height: 100%;
+            border-radius: 8px;
+        }
+
+        .modal-actions {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            border-top: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        .modal-action-btn {
+            padding: 12px 24px;
+            border-radius: 24px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .modal-action-btn i {
+            font-size: 18px;
+        }
+
+        .modal-action-btn.like-btn {
+            background-color: rgba(0, 0, 0, 0.05);
+            color: var(--text-primary);
+        }
+
+        .modal-action-btn.like-btn.active {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .modal-action-btn.save-btn {
+            background-color: rgba(0, 0, 0, 0.05);
+            color: var(--text-primary);
+        }
+
+        .modal-action-btn.save-btn.active {
+            background-color: #1da1f2;
+            color: white;
+        }
+
+        .modal-action-btn.download-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: var(--navbar-height);
+            background-color: var(--bg-color);
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+            padding-bottom: var(--safe-area);
+        }
+
+        .nav-items {
+            display: flex;
+            height: 100%;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: var(--text-secondary);
+            transition: all 0.2s ease;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            color: var(--primary-color);
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        /* Loading Spinner */
+        .loading-spinner {
+            display: flex;
+            justify-content: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(0, 0, 0, 0.1);
+            border-radius: 50%;
+            border-top-color: var(--primary-color);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .header-content {
+                flex-wrap: wrap;
+            }
+
+            .search-container {
+                order: 3;
+                margin: 15px 0 0 0;
+                max-width: 100%;
+                display: none;
+            }
+
+            .search-container.active {
+                display: block;
+            }
+
+            .mobile-search-toggle {
+                display: block;
+            }
+
+            .modal-actions {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .modal-action-btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        /* Saved page specific */
+        .remove-saved-btn {
+            background-color: rgba(255, 0, 0, 0.1);
+            color: #ff4444;
+        }
+
+        .remove-saved-btn:hover {
+            background-color: rgba(255, 0, 0, 0.2);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header with Search -->
+    <header class="header">
+        <div class="header-content">
+            <a href="#" class="logo">PINFRESHI</a>
+            
+            <button class="mobile-search-toggle" id="mobileSearchToggle">
+                <i class="fas fa-search"></i>
+            </button>
+            
+            <div class="search-container" id="searchContainer">
+                <input 
+                    type="text" 
+                    class="search-box" 
+                    id="searchBox" 
+                    placeholder="Search for photos and videos..." 
+                    autocomplete="off"
+                >
+            </div>
+            
+            <div class="header-actions">
+                <!-- Placeholder for future header actions -->
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <!-- Home/Feed Page (default) -->
+        <section id="homePage" class="page">
+            <h1 class="page-title">Discover</h1>
+            <div class="masonry-grid" id="masonryGrid">
+                <!-- Media cards will be dynamically inserted here -->
+            </div>
+            <div class="loading-spinner" id="homeLoading">
+                <div class="spinner"></div>
+            </div>
+            <div class="empty-state hidden" id="homeEmpty">
+                <i class="fas fa-image"></i>
+                <h3>No media found</h3>
+                <p>Try searching for something different</p>
+            </div>
+        </section>
+
+        <!-- Trending Page -->
+        <section id="trendingPage" class="page hidden">
+            <h1 class="page-title">Trending</h1>
+            <div class="masonry-grid" id="trendingGrid">
+                <!-- Trending media cards will be dynamically inserted here -->
+            </div>
+            <div class="loading-spinner" id="trendingLoading">
+                <div class="spinner"></div>
+            </div>
+        </section>
+
+        <!-- Search Results Page -->
+        <section id="searchPage" class="page hidden">
+            <h1 class="page-title" id="searchResultsTitle">Search Results</h1>
+            <div class="masonry-grid" id="searchGrid">
+                <!-- Search results will be dynamically inserted here -->
+            </div>
+            <div class="loading-spinner" id="searchLoading">
+                <div class="spinner"></div>
+            </div>
+            <div class="empty-state hidden" id="searchEmpty">
+                <i class="fas fa-search"></i>
+                <h3>No results found</h3>
+                <p>Try a different search term</p>
+            </div>
+        </section>
+
+        <!-- Saved Media Page -->
+        <section id="savedPage" class="page hidden">
+            <h1 class="page-title">Saved Media</h1>
+            <div class="masonry-grid" id="savedGrid">
+                <!-- Saved media cards will be dynamically inserted here -->
+            </div>
+            <div class="empty-state" id="savedEmpty">
+                <i class="fas fa-bookmark"></i>
+                <h3>No saved media yet</h3>
+                <p>Save photos and videos you like by clicking the bookmark icon</p>
+            </div>
+        </section>
+
+        <!-- Downloads Page -->
+        <section id="downloadsPage" class="page hidden">
+            <h1 class="page-title">Downloads</h1>
+            <div class="empty-state">
+                <i class="fas fa-download"></i>
+                <h3>Download history</h3>
+                <p>Files you download will be saved to your device's download folder</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Video/Photo Modal -->
+    <div class="modal-overlay" id="mediaModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Media Preview</h2>
+                <button class="close-modal" id="closeModal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <div class="modal-media-container">
+                <img class="modal-media hidden" id="modalImage" alt="Preview">
+                <video class="modal-video hidden" id="modalVideo" controls>
+                    Your browser does not support the video tag.
+                </video>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="modal-action-btn like-btn" id="modalLikeBtn">
+                    <i class="fas fa-heart"></i> Like
+                </button>
+                <button class="modal-action-btn save-btn" id="modalSaveBtn">
+                    <i class="fas fa-bookmark"></i> Save
+                </button>
+                <button class="modal-action-btn download-btn" id="modalDownloadBtn">
+                    <i class="fas fa-download"></i> Download
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <div class="nav-items">
+            <a class="nav-item active" data-page="home">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </a>
+            <a class="nav-item" data-page="search">
+                <i class="fas fa-search"></i>
+                <span>Search</span>
+            </a>
+            <a class="nav-item" data-page="trending">
+                <i class="fas fa-fire"></i>
+                <span>Trending</span>
+            </a>
+            <a class="nav-item" data-page="saved">
+                <i class="fas fa-bookmark"></i>
+                <span>Saved</span>
+            </a>
+            <a class="nav-item" data-page="downloads">
+                <i class="fas fa-download"></i>
+                <span>Downloads</span>
+            </a>
+        </div>
+    </nav>
+
+    <script>
+        // App Configuration
+        const APP_NAME = "PINFRESHI";
+        const PEXELS_API_KEY = "b0HakVoYeygqKn33Rs8fFWyVbvU7rHmX3rN7rBm55IRNYrWTBXwVpG1C";
+        const PEXELS_API_URL = "https://api.pexels.com/v1";
+        const PEXELS_VIDEO_API_URL = "https://api.pexels.com/videos";
+        
+        // State Management
+        const state = {
+            currentPage: 'home',
+            currentMediaId: null,
+            likedMedia: JSON.parse(localStorage.getItem('likedMedia') || '[]'),
+            savedMedia: JSON.parse(localStorage.getItem('savedMedia') || '[]'),
+            searchQuery: '',
+            searchResults: [],
+            homeMedia: [],
+            trendingMedia: [],
+            isLoading: false,
+            currentPageNumber: 1,
+            perPage: 20
+        };
+
+        // DOM Elements
+        const elements = {
+            // Pages
+            homePage: document.getElementById('homePage'),
+            trendingPage: document.getElementById('trendingPage'),
+            searchPage: document.getElementById('searchPage'),
+            savedPage: document.getElementById('savedPage'),
+            downloadsPage: document.getElementById('downloadsPage'),
+            
+            // Grids
+            masonryGrid: document.getElementById('masonryGrid'),
+            trendingGrid: document.getElementById('trendingGrid'),
+            searchGrid: document.getElementById('searchGrid'),
+            savedGrid: document.getElementById('savedGrid'),
+            
+            // Search
+            searchBox: document.getElementById('searchBox'),
+            searchContainer: document.getElementById('searchContainer'),
+            mobileSearchToggle: document.getElementById('mobileSearchToggle'),
+            searchResultsTitle: document.getElementById('searchResultsTitle'),
+            
+            // Loading & Empty States
+            homeLoading: document.getElementById('homeLoading'),
+            trendingLoading: document.getElementById('trendingLoading'),
+            searchLoading: document.getElementById('searchLoading'),
+            homeEmpty: document.getElementById('homeEmpty'),
+            searchEmpty: document.getElementById('searchEmpty'),
+            savedEmpty: document.getElementById('savedEmpty'),
+            
+            // Modal
+            mediaModal: document.getElementById('mediaModal'),
+            closeModal: document.getElementById('closeModal'),
+            modalImage: document.getElementById('modalImage'),
+            modalVideo: document.getElementById('modalVideo'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalLikeBtn: document.getElementById('modalLikeBtn'),
+            modalSaveBtn: document.getElementById('modalSaveBtn'),
+            modalDownloadBtn: document.getElementById('modalDownloadBtn'),
+            
+            // Navigation
+            navItems: document.querySelectorAll('.nav-item')
+        };
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeApp();
+        });
+
+        function initializeApp() {
+            // Load initial media
+            loadHomeMedia();
+            loadTrendingMedia();
+            
+            // Setup event listeners
+            setupEventListeners();
+            
+            // Load saved media
+            renderSavedMedia();
+        }
+
+        function setupEventListeners() {
+            // Navigation
+            elements.navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const page = item.getAttribute('data-page');
+                    navigateToPage(page);
+                });
+            });
+            
+            // Search with debouncing [citation:2][citation:9]
+            const debouncedSearch = debounce((query) => {
+                if (query.length >= 2) {
+                    performSearch(query);
+                } else if (query.length === 0 && state.currentPage === 'search') {
+                    navigateToPage('home');
+                }
+            }, 500);
+            
+            elements.searchBox.addEventListener('input', (e) => {
+                const query = e.target.value.trim();
+                state.searchQuery = query;
+                debouncedSearch(query);
+            });
+            
+            // Mobile search toggle
+            elements.mobileSearchToggle.addEventListener('click', () => {
+                elements.searchContainer.classList.toggle('active');
+                if (elements.searchContainer.classList.contains('active')) {
+                    elements.searchBox.focus();
+                }
+            });
+            
+            // Modal close
+            elements.closeModal.addEventListener('click', closeMediaModal);
+            elements.mediaModal.addEventListener('click', (e) => {
+                if (e.target === elements.mediaModal) {
+                    closeMediaModal();
+                }
+            });
+            
+            // Modal actions
+            elements.modalLikeBtn.addEventListener('click', toggleLike);
+            elements.modalSaveBtn.addEventListener('click', toggleSave);
+            elements.modalDownloadBtn.addEventListener('click', downloadCurrentMedia);
+            
+            // Infinite scroll
+            window.addEventListener('scroll', handleScroll);
+        }
+
+        // Debounce function for search [citation:2][citation:5][citation:9]
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Navigation
+        function navigateToPage(page) {
+            // Update active nav item
+            elements.navItems.forEach(item => {
+                item.classList.toggle('active', item.getAttribute('data-page') === page);
+            });
+            
+            // Hide all pages
+            document.querySelectorAll('.page').forEach(pageEl => {
+                pageEl.classList.add('hidden');
+            });
+            
+            // Show target page
+            switch(page) {
+                case 'home':
+                    elements.homePage.classList.remove('hidden');
+                    break;
+                case 'search':
+                    elements.searchPage.classList.remove('hidden');
+                    elements.searchContainer.classList.add('active');
+                    elements.searchBox.focus();
+                    break;
+                case 'trending':
+                    elements.trendingPage.classList.remove('hidden');
+                    break;
+                case 'saved':
+                    elements.savedPage.classList.remove('hidden');
+                    renderSavedMedia();
+                    break;
+                case 'downloads':
+                    elements.downloadsPage.classList.remove('hidden');
+                    break;
+            }
+            
+            state.currentPage = page;
+        }
+
+        // API Functions
+        async function fetchPhotos(page = 1, query = '') {
+            try {
+                let url;
+                if (query) {
+                    url = `${PEXELS_API_URL}/search?query=${encodeURIComponent(query)}&page=${page}&per_page=${state.perPage}`;
+                } else {
+                    url = `${PEXELS_API_URL}/curated?page=${page}&per_page=${state.perPage}`;
+                }
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': PEXELS_API_KEY
+                    }
+                });
+                
+                if (!response.ok) throw new Error(`API error: ${response.status}`);
+                
+                return await response.json();
+            } catch (error) {
+                console.error('Error fetching photos:', error);
+                return { photos: [] };
+            }
+        }
+
+        async function fetchVideos(page = 1, query = '') {
+            try {
+                let url;
+                if (query) {
+                    url = `${PEXELS_VIDEO_API_URL}/search?query=${encodeURIComponent(query)}&page=${page}&per_page=${Math.floor(state.perPage/2)}`;
+                } else {
+                    url = `${PEXELS_VIDEO_API_URL}/popular?page=${page}&per_page=${Math.floor(state.perPage/2)}`;
+                }
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': PEXELS_API_KEY
+                    }
+                });
+                
+                if (!response.ok) throw new Error(`API error: ${response.status}`);
+                
+                return await response.json();
+            } catch (error) {
+                console.error('Error fetching videos:', error);
+                return { videos: [] };
+            }
+        }
+
+        async function loadHomeMedia() {
+            elements.homeLoading.classList.remove('hidden');
+            elements.homeEmpty.classList.add('hidden');
+            
+            const [photosData, videosData] = await Promise.all([
+                fetchPhotos(1),
+                fetchVideos(1)
+            ]);
+            
+            const combinedMedia = [
+                ...photosData.photos.map(photo => ({
+                    id: photo.id,
+                    type: 'photo',
+                    url: photo.src.large,
+                    preview: photo.src.medium,
+                    photographer: photo.photographer,
+                    alt: photo.alt || 'Photo',
+                    downloadUrl: photo.src.original,
+                    width: photo.width,
+                    height: photo.height
+                })),
+                ...videosData.videos.map(video => ({
+                    id: video.id,
+                    type: 'video',
+                    url: video.video_files[0].link,
+                    preview: video.image,
+                    photographer: video.user.name,
+                    alt: video.user.name || 'Video',
+                    downloadUrl: video.video_files[0].link,
+                    width: video.width,
+                    height: video.height
+                }))
+            ];
+            
+            // Shuffle media for better visual variety
+            state.homeMedia = shuffleArray(combinedMedia);
+            renderMediaGrid(state.homeMedia, elements.masonryGrid);
+            
+            elements.homeLoading.classList.add('hidden');
+            if (state.homeMedia.length === 0) {
+                elements.homeEmpty.classList.remove('hidden');
+            }
+        }
+
+        async function loadTrendingMedia() {
+            elements.trendingLoading.classList.remove('hidden');
+            
+            const [photosData, videosData] = await Promise.all([
+                fetchPhotos(1, 'nature'),
+                fetchVideos(1, 'travel')
+            ]);
+            
+            const combinedMedia = [
+                ...photosData.photos.map(photo => ({
+                    id: photo.id,
+                    type: 'photo',
+                    url: photo.src.large,
+                    preview: photo.src.medium,
+                    photographer: photo.photographer,
+                    alt: photo.alt || 'Photo',
+                    downloadUrl: photo.src.original,
+                    width: photo.width,
+                    height: photo.height
+                })),
+                ...videosData.videos.map(video => ({
+                    id: video.id,
+                    type: 'video',
+                    url: video.video_files[0].link,
+                    preview: video.image,
+                    photographer: video.user.name,
+                    alt: video.user.name || 'Video',
+                    downloadUrl: video.video_files[0].link,
+                    width: video.width,
+                    height: video.height
+                }))
+            ];
+            
+            state.trendingMedia = shuffleArray(combinedMedia);
+            renderMediaGrid(state.trendingMedia, elements.trendingGrid);
+            
+            elements.trendingLoading.classList.add('hidden');
+        }
+
+        async function performSearch(query) {
+            if (state.currentPage !== 'search') {
+                navigateToPage('search');
+            }
+            
+            elements.searchLoading.classList.remove('hidden');
+            elements.searchEmpty.classList.add('hidden');
+            elements.searchResultsTitle.textContent = `Search: ${query}`;
+            
+            const [photosData, videosData] = await Promise.all([
+                fetchPhotos(1, query),
+                fetchVideos(1, query)
+            ]);
+            
+            const combinedMedia = [
+                ...photosData.photos.map(photo => ({
+                    id: photo.id,
+                    type: 'photo',
+                    url: photo.src.large,
+                    preview: photo.src.medium,
+                    photographer: photo.photographer,
+                    alt: photo.alt || 'Photo',
+                    downloadUrl: photo.src.original,
+                    width: photo.width,
+                    height: photo.height
+                })),
+                ...videosData.videos.map(video => ({
+                    id: video.id,
+                    type: 'video',
+                    url: video.video_files[0].link,
+                    preview: video.image,
+                    photographer: video.user.name,
+                    alt: video.user.name || 'Video',
+                    downloadUrl: video.video_files[0].link,
+                    width: video.width,
+                    height: video.height
+                }))
+            ];
+            
+            state.searchResults = combinedMedia;
+            renderMediaGrid(state.searchResults, elements.searchGrid);
+            
+            elements.searchLoading.classList.add('hidden');
+            if (state.searchResults.length === 0) {
+                elements.searchEmpty.classList.remove('hidden');
+            }
+        }
+
+        // Render Functions
+        function renderMediaGrid(mediaArray, gridElement) {
+            gridElement.innerHTML = '';
+            
+            if (!mediaArray || mediaArray.length === 0) return;
+            
+            mediaArray.forEach((media, index) => {
+                const card = createMediaCard(media, index);
+                gridElement.appendChild(card);
+            });
+        }
+
+        function createMediaCard(media, index) {
+            // Determine card size class based on index for masonry effect [citation:6]
+            const sizeClasses = ['card-small', 'card-medium', 'card-large'];
+            const sizeClass = sizeClasses[index % 3];
+            
+            // Check if media is saved or liked
+            const isSaved = state.savedMedia.some(m => m.id === media.id && m.type === media.type);
+            const isLiked = state.likedMedia.includes(media.id);
+            
+            const card = document.createElement('div');
+            card.className = `media-card ${sizeClass}`;
+            card.dataset.id = media.id;
+            card.dataset.type = media.type;
+            
+            card.innerHTML = `
+                <div class="media-card-image-container">
+                    <img 
+                        src="${media.preview}" 
+                        alt="${media.alt}" 
+                        class="media-card-image"
+                        loading="lazy"
+                    >
+                    <div class="media-card-badge ${media.type === 'photo' ? 'photo-badge' : 'video-badge'}">
+                        ${media.type === 'photo' ? '📸 PHOTO' : '🎥 VIDEO'}
+                    </div>
+                    ${media.type === 'video' ? `
+                        <div class="play-icon">
+                            <i class="fas fa-play"></i>
+                        </div>
+                    ` : ''}
+                </div>
+                <div class="media-card-info">
+                    <div class="photographer-name" title="${media.photographer}">
+                        ${media.photographer}
+                    </div>
+                    <div class="media-card-actions">
+                        <button class="action-btn like-btn ${isLiked ? 'active' : ''}" 
+                                data-id="${media.id}" 
+                                data-type="${media.type}"
+                                aria-label="${isLiked ? 'Unlike' : 'Like'}">
+                            <i class="fas fa-heart"></i>
+                        </button>
+                        <button class="action-btn save-btn ${isSaved ? 'active' : ''}" 
+                                data-id="${media.id}" 
+                                data-type="${media.type}"
+                                aria-label="${isSaved ? 'Remove from saved' : 'Save'}">
+                            <i class="fas fa-bookmark"></i>
+                        </button>
+                        <button class="action-btn download-btn" 
+                                data-id="${media.id}" 
+                                data-type="${media.type}"
+                                data-url="${media.downloadUrl}"
+                                aria-label="Download">
+                            <i class="fas fa-download"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            
+            // Add event listeners to card buttons
+            const likeBtn = card.querySelector('.like-btn');
+            const saveBtn = card.querySelector('.save-btn');
+            const downloadBtn = card.querySelector('.download-btn');
+            const imageContainer = card.querySelector('.media-card-image-container');
+            
+            likeBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleMediaLike(media.id, likeBtn);
+            });
+            
+            saveBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleMediaSave(media, saveBtn);
+            });
+            
+            downloadBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                downloadMedia(media.downloadUrl, `${media.type}-${media.id}-${media.photographer}.${media.type === 'photo' ? 'jpg' : 'mp4'}`);
+            });
+            
+            imageContainer.addEventListener('click', () => {
+                openMediaModal(media);
+            });
+            
+            return card;
+        }
+
+        function renderSavedMedia() {
+            const savedMedia = state.savedMedia;
+            renderMediaGrid(savedMedia, elements.savedGrid);
+            
+            if (savedMedia.length === 0) {
+                elements.savedEmpty.classList.remove('hidden');
+            } else {
+                elements.savedEmpty.classList.add('hidden');
+            }
+        }
+
+        // Media Modal Functions [citation:1][citation:8]
+        function openMediaModal(media) {
+            state.currentMediaId = media.id;
+            
+            // Set modal title
+            elements.modalTitle.textContent = media.alt || `${media.type} by ${media.photographer}`;
+            
+            // Show appropriate media type
+            if (media.type === 'photo') {
+                elements.modalImage.src = media.url;
+                elements.modalImage.alt = media.alt;
+                elements.modalImage.classList.remove('hidden');
+                elements.modalVideo.classList.add('hidden');
+            } else {
+                elements.modalVideo.src = media.url;
+                elements.modalVideo.classList.remove('hidden');
+                elements.modalImage.classList.add('hidden');
+            }
+            
+            // Update button states
+            const isLiked = state.likedMedia.includes(media.id);
+            const isSaved = state.savedMedia.some(m => m.id === media.id && m.type === media.type);
+            
+            elements.modalLikeBtn.classList.toggle('active', isLiked);
+            elements.modalLikeBtn.innerHTML = `<i class="fas fa-heart"></i> ${isLiked ? 'Liked' : 'Like'}`;
+            
+            elements.modalSaveBtn.classList.toggle('active', isSaved);
+            elements.modalSaveBtn.innerHTML = `<i class="fas fa-bookmark"></i> ${isSaved ? 'Saved' : 'Save'}`;
+            
+            elements.modalDownloadBtn.dataset.url = media.downloadUrl;
+            elements.modalDownloadBtn.dataset.filename = `${media.type}-${media.id}-${media.photographer}.${media.type === 'photo' ? 'jpg' : 'mp4'}`;
+            
+            // Open modal
+            elements.mediaModal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMediaModal() {
+            elements.mediaModal.classList.remove('active');
+            document.body.style.overflow = 'auto';
+            
+            // Pause video if playing
+            if (!elements.modalVideo.classList.contains('hidden')) {
+                elements.modalVideo.pause();
+            }
+            
+            state.currentMediaId = null;
+        }
+
+        // Like/Unlike Functions
+        function toggleMediaLike(mediaId, buttonElement) {
+            const index = state.likedMedia.indexOf(mediaId);
+            
+            if (index === -1) {
+                state.likedMedia.push(mediaId);
+                if (buttonElement) buttonElement.classList.add('active');
+            } else {
+                state.likedMedia.splice(index, 1);
+                if (buttonElement) buttonElement.classList.remove('active');
+            }
+            
+            // Update modal button if this media is currently open
+            if (state.currentMediaId === mediaId) {
+                const isLiked = state.likedMedia.includes(mediaId);
+                elements.modalLikeBtn.classList.toggle('active', isLiked);
+                elements.modalLikeBtn.innerHTML = `<i class="fas fa-heart"></i> ${isLiked ? 'Liked' : 'Like'}`;
+            }
+            
+            // Save to localStorage [citation:4][citation:7]
+            localStorage.setItem('likedMedia', JSON.stringify(state.likedMedia));
+        }
+
+        function toggleLike() {
+            if (state.currentMediaId) {
+                toggleMediaLike(state.currentMediaId, null);
+            }
+        }
+
+        // Save/Unsave Functions with localStorage [citation:4][citation:7]
+        function toggleMediaSave(media, buttonElement) {
+            const index = state.savedMedia.findIndex(m => m.id === media.id && m.type === media.type);
+            let isSaved;
+            
+            if (index === -1) {
+                // Save media
+                state.savedMedia.push({
+                    id: media.id,
+                    type: media.type,
+                    url: media.url,
+                    preview: media.preview,
+                    photographer: media.photographer,
+                    alt: media.alt,
+                    downloadUrl: media.downloadUrl
+                });
+                isSaved = true;
+                if (buttonElement) buttonElement.classList.add('active');
+            } else {
+                // Remove from saved
+                state.savedMedia.splice(index, 1);
+                isSaved = false;
+                if (buttonElement) buttonElement.classList.remove('active');
+            }
+            
+            // Update modal button if this media is currently open
+            if (state.currentMediaId === media.id) {
+                elements.modalSaveBtn.classList.toggle('active', isSaved);
+                elements.modalSaveBtn.innerHTML = `<i class="fas fa-bookmark"></i> ${isSaved ? 'Saved' : 'Save'}`;
+            }
+            
+            // Update saved page if it's open
+            if (state.currentPage === 'saved') {
+                renderSavedMedia();
+            }
+            
+            // Save to localStorage [citation:4]
+            localStorage.setItem('savedMedia', JSON.stringify(state.savedMedia));
+        }
+
+        function toggleSave() {
+            if (!state.currentMediaId) return;
+            
+            // Find the current media in our arrays
+            let currentMedia;
+            
+            // Check home media
+            currentMedia = state.homeMedia.find(m => m.id === state.currentMediaId);
+            
+            // Check trending media if not found
+            if (!currentMedia) {
+                currentMedia = state.trendingMedia.find(m => m.id === state.currentMediaId);
+            }
+            
+            // Check search results if not found
+            if (!currentMedia) {
+                currentMedia = state.searchResults.find(m => m.id === state.currentMediaId);
+            }
+            
+            // Check saved media if not found
+            if (!currentMedia) {
+                currentMedia = state.savedMedia.find(m => m.id === state.currentMediaId);
+            }
+            
+            if (currentMedia) {
+                toggleMediaSave(currentMedia, null);
+            }
+        }
+
+        // Download Functions
+        async function downloadFile(url, filename) {
+            try {
+                // Show loading state
+                const originalText = elements.modalDownloadBtn.innerHTML;
+                elements.modalDownloadBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Downloading...';
+                elements.modalDownloadBtn.disabled = true;
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': PEXELS_API_KEY
+                    },
+                    mode: 'cors'
+                });
+                
+                if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+                
+                const blob = await response.blob();
+                const blobURL = URL.createObjectURL(blob);
+                
+                // Create download link
+                const a = document.createElement('a');
+                a.href = blobURL;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                
+                // Clean up
+                URL.revokeObjectURL(blobURL);
+                
+                // Show success feedback
+                elements.modalDownloadBtn.innerHTML = '<i class="fas fa-check"></i> Downloaded!';
+                setTimeout(() => {
+                    elements.modalDownloadBtn.innerHTML = originalText;
+                    elements.modalDownloadBtn.disabled = false;
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Download error:', error);
+                elements.modalDownloadBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Failed';
+                setTimeout(() => {
+                    elements.modalDownloadBtn.innerHTML = '<i class="fas fa-download"></i> Download';
+                    elements.modalDownloadBtn.disabled = false;
+                }, 1500);
+            }
+        }
+
+        function downloadMedia(url, filename) {
+            downloadFile(url, filename);
+        }
+
+        function downloadCurrentMedia() {
+            const url = elements.modalDownloadBtn.dataset.url;
+            const filename = elements.modalDownloadBtn.dataset.filename;
+            
+            if (url && filename) {
+                downloadFile(url, filename);
+            }
+        }
+
+        // Utility Functions
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function handleScroll() {
+            if (state.isLoading) return;
+            
+            const scrollPosition = window.innerHeight + window.scrollY;
+            const pageHeight = document.body.offsetHeight;
+            
+            // Load more when 80% scrolled
+            if (scrollPosition >= pageHeight * 0.8) {
+                loadMoreMedia();
+            }
+        }
+
+        async function loadMoreMedia() {
+            if (state.isLoading) return;
+            
+            state.isLoading = true;
+            state.currentPageNumber++;
+            
+            // Show loading indicator
+            const loadingIndicator = document.createElement('div');
+            loadingIndicator.className = 'loading-spinner';
+            loadingIndicator.innerHTML = '<div class="spinner"></div>';
+            
+            // Add to appropriate grid
+            let targetGrid;
+            switch(state.currentPage) {
+                case 'home':
+                    targetGrid = elements.masonryGrid;
+                    break;
+                case 'trending':
+                    targetGrid = elements.trendingGrid;
+                    break;
+                case 'search':
+                    targetGrid = elements.searchGrid;
+                    break;
+                default:
+                    state.isLoading = false;
+                    return;
+            }
+            
+            targetGrid.appendChild(loadingIndicator);
+            
+            try {
+                let newMedia = [];
+                
+                if (state.currentPage === 'search' && state.searchQuery) {
+                    // Load more search results
+                    const [photosData, videosData] = await Promise.all([
+                        fetchPhotos(state.currentPageNumber, state.searchQuery),
+                        fetchVideos(state.currentPageNumber, state.searchQuery)
+                    ]);
+                    
+                    newMedia = [
+                        ...photosData.photos.map(photo => ({
+                            id: photo.id,
+                            type: 'photo',
+                            url: photo.src.large,
+                            preview: photo.src.medium,
+                            photographer: photo.photographer,
+                            alt: photo.alt || 'Photo',
+                            downloadUrl: photo.src.original,
+                            width: photo.width,
+                            height: photo.height
+                        })),
+                        ...videosData.videos.map(video => ({
+                            id: video.id,
+                            type: 'video',
+                            url: video.video_files[0].link,
+                            preview: video.image,
+                            photographer: video.user.name,
+                            alt: video.user.name || 'Video',
+                            downloadUrl: video.video_files[0].link,
+                            width: video.width,
+                            height: video.height
+                        }))
+                    ];
+                    
+                    state.searchResults = [...state.searchResults, ...newMedia];
+                } else if (state.currentPage === 'home') {
+                    // Load more home media
+                    const [photosData, videosData] = await Promise.all([
+                        fetchPhotos(state.currentPageNumber),
+                        fetchVideos(state.currentPageNumber)
+                    ]);
+                    
+                    newMedia = [
+                        ...photosData.photos.map(photo => ({
+                            id: photo.id,
+                            type: 'photo',
+                            url: photo.src.large,
+                            preview: photo.src.medium,
+                            photographer: photo.photographer,
+                            alt: photo.alt || 'Photo',
+                            downloadUrl: photo.src.original,
+                            width: photo.width,
+                            height: photo.height
+                        })),
+                        ...videosData.videos.map(video => ({
+                            id: video.id,
+                            type: 'video',
+                            url: video.video_files[0].link,
+                            preview: video.image,
+                            photographer: video.user.name,
+                            alt: video.user.name || 'Video',
+                            downloadUrl: video.video_files[0].link,
+                            width: video.width,
+                            height: video.height
+                        }))
+                    ];
+                    
+                    state.homeMedia = [...state.homeMedia, ...newMedia];
+                } else if (state.currentPage === 'trending') {
+                    // Load more trending media
+                    const [photosData, videosData] = await Promise.all([
+                        fetchPhotos(state.currentPageNumber, 'nature'),
+                        fetchVideos(state.currentPageNumber, 'travel')
+                    ]);
+                    
+                    newMedia = [
+                        ...photosData.photos.map(photo => ({
+                            id: photo.id,
+                            type: 'photo',
+                            url: photo.src.large,
+                            preview: photo.src.medium,
+                            photographer: photo.photographer,
+                            alt: photo.alt || 'Photo',
+                            downloadUrl: photo.src.original,
+                            width: photo.width,
+                            height: photo.height
+                        })),
+                        ...videosData.videos.map(video => ({
+                            id: video.id,
+                            type: 'video',
+                            url: video.video_files[0].link,
+                            preview: video.image,
+                            photographer: video.user.name,
+                            alt: video.user.name || 'Video',
+                            downloadUrl: video.video_files[0].link,
+                            width: video.width,
+                            height: video.height
+                        }))
+                    ];
+                    
+                    state.trendingMedia = [...state.trendingMedia, ...newMedia];
+                }
+                
+                // Remove loading indicator
+            targetGrid.removeChild(loadingIndicator);
+                
+                // Render new media
+                newMedia.forEach((media, index) => {
+                    const card = createMediaCard(media, targetGrid.children.length + index);
+                    targetGrid.appendChild(card);
+                });
+                
+            } catch (error) {
+                console.error('Error loading more media:', error);
+                // Remove loading indicator even on error
+                if (loadingIndicator.parentNode) {
+                    loadingIndicator.parentNode.removeChild(loadingIndicator);
+                }
+            }
+            
+            state.isLoading = false;
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Close modal on Escape
+            if (e.key === 'Escape' && elements.mediaModal.classList.contains('active')) {
+                closeMediaModal();
+            }
+            
+            // Focus search on Ctrl+K or Cmd+K
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                navigateToPage('search');
+            }
+        });
+    </script>
+</body>
+</html>
